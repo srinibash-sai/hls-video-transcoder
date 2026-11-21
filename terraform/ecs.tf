@@ -27,7 +27,8 @@ resource "aws_ecs_task_definition" "transcoder" {
     essential = true
     environment = [
       { name = "QUEUE_URL", value = aws_sqs_queue.video_queue.url },
-      { name = "OUTPUT_BUCKET", value = aws_s3_bucket.output.bucket }
+      { name = "OUTPUT_BUCKET", value = aws_s3_bucket.output.bucket },
+      { name = "AWS_REGION", value = var.region }
     ]
   }])
 }

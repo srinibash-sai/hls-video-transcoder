@@ -1,0 +1,44 @@
+spring:
+  application:
+    name: video-transcoder
+
+worker:
+  enabled: ${WORKER_ENABLED:true}
+  region: ${AWS_REGION:us-east-1}
+  queue-url: ${QUEUE_URL:}
+  input-bucket: ${INPUT_BUCKET:}
+  output-bucket: ${OUTPUT_BUCKET:}
+  staging-prefix: ${STAGING_PREFIX:_staging}
+  poll-wait-seconds: ${SQS_POLL_WAIT_SECONDS:20}
+  poll-interval-ms: ${SQS_POLL_INTERVAL_MS:1000}
+  max-messages: ${SQS_MAX_MESSAGES:1}
+  visibility-timeout-seconds: ${SQS_VISIBILITY_TIMEOUT_SECONDS:900}
+  visibility-extension-seconds: ${SQS_VISIBILITY_EXTENSION_SECONDS:1000}
+  visibility-extension-interval-seconds: ${SQS_VISIBILITY_EXTENSION_INTERVAL_SECONDS:120}
+  max-concurrent-jobs: ${MAX_CONCURRENT_JOBS:1}
+  ffmpeg-path: ${FFMPEG_PATH:/usr/bin/ffmpeg}
+  ffprobe-path: ${FFPROBE_PATH:/usr/bin/ffprobe}
+  base-workspace-path: ${WORKSPACE_PATH:/tmp/transcoder}
+  segment-duration-seconds: ${HLS_SEGMENT_DURATION_SECONDS:4}
+  delete-source-after-success: ${DELETE_SOURCE_AFTER_SUCCESS:false}
+  renditions:
+    - name: "360p"
+      width: 640
+      height: 360
+      video-bitrate: "800k"
+      audio-bitrate: "96k"
+    - name: "480p"
+      width: 854
+      height: 480
+      video-bitrate: "1400k"
+      audio-bitrate: "96k"
+    - name: "720p"
+      width: 1280
+      height: 720
+      video-bitrate: "2800k"
+      audio-bitrate: "128k"
+    - name: "1080p"
+      width: 1920
+      height: 1080
+      video-bitrate: "5000k"
+      audio-bitrate: "128k"
