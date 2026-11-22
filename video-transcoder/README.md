@@ -6,7 +6,7 @@ and deletes the SQS message only after successful upload.
 
 ## Configuration
 
-Set `WORKER_ENABLED=true` and provide `QUEUE_URL`, `INPUT_BUCKET`, and `OUTPUT_BUCKET`. The AWS SDK default credential chain supplies
+Provide `QUEUE_URL`, `INPUT_BUCKET`, and `OUTPUT_BUCKET`. The AWS SDK default credential chain supplies
 credentials (recommended: ECS task role), and `AWS_REGION` selects the region.
 
 | Environment variable | Default | Purpose |
@@ -16,7 +16,6 @@ credentials (recommended: ECS task role), and `AWS_REGION` selects the region.
 | `INPUT_BUCKET` | empty | Default source bucket |
 | `OUTPUT_BUCKET` | empty | HLS destination bucket |
 | `STAGING_PREFIX` | `_staging` | Temporary upload prefix |
-| `WORKER_ENABLED` | `true` | Start the SQS poller |
 | `SQS_POLL_WAIT_SECONDS` | `20` | Long-poll duration |
 | `SQS_MAX_MESSAGES` | `1` | Messages per receive call |
 | `SQS_VISIBILITY_TIMEOUT_SECONDS` | `900` | Initial receive visibility timeout |
@@ -63,7 +62,7 @@ Docker build:
 
 ```bash
 docker build -t video-transcoder .
-docker run --env WORKER_ENABLED=true --env QUEUE_URL=... \
+docker run --env QUEUE_URL=... \
   --env INPUT_BUCKET=... --env OUTPUT_BUCKET=... video-transcoder
 ```
 

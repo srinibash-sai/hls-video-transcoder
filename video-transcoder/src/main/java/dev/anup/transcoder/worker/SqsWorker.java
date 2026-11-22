@@ -35,21 +35,17 @@ public class SqsWorker implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!properties.isEnabled()) {
-            log.info("SQS worker disabled");
-            return;
-        }
         if (properties.getQueueUrl().isBlank()) {
-            throw new IllegalStateException("QUEUE_URL is required when worker.enabled=true");
+            throw new IllegalStateException("QUEUE_URL is required");
         }
         if (properties.getRegion().isBlank()) {
-            throw new IllegalStateException("AWS_REGION is required when worker.enabled=true");
+            throw new IllegalStateException("AWS_REGION is required");
         }
         if (properties.getInputBucket().isBlank()) {
-            throw new IllegalStateException("INPUT_BUCKET is required when worker.enabled=true");
+            throw new IllegalStateException("INPUT_BUCKET is required");
         }
         if (properties.getOutputBucket().isBlank()) {
-            throw new IllegalStateException("OUTPUT_BUCKET is required when worker.enabled=true");
+            throw new IllegalStateException("OUTPUT_BUCKET is required");
         }
         Thread.currentThread().setName("sqs-poller");
         log.info("Starting SQS worker for queue {}", properties.getQueueUrl());

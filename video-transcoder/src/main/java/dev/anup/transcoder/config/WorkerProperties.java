@@ -6,7 +6,6 @@ import java.util.List;
 
 @ConfigurationProperties(prefix = "worker")
 public class WorkerProperties {
-    private boolean enabled = true;
     private String region = "us-east-1";
     private String queueUrl = "";
     private int pollWaitSeconds = 20;
@@ -44,8 +43,6 @@ public class WorkerProperties {
         public void setAudioBitrate(String audioBitrate) { this.audioBitrate = audioBitrate; }
     }
 
-    public boolean isEnabled() { return enabled; }
-    public void setEnabled(boolean enabled) { this.enabled = enabled; }
     public String getRegion() { return region; }
     public void setRegion(String region) { this.region = region; }
     public String getQueueUrl() { return queueUrl; }
