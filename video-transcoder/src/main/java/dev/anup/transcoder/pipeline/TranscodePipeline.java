@@ -3,15 +3,18 @@ package dev.anup.transcoder.pipeline;
 import dev.anup.transcoder.config.WorkerProperties;
 import dev.anup.transcoder.ffmpeg.FfmpegService;
 import dev.anup.transcoder.hls.HlsValidator;
-import dev.anup.transcoder.model.TranscodeMessage;
 import dev.anup.transcoder.repository.JobStatusRepository;
 import dev.anup.transcoder.storage.S3ObjectStorage;
 import dev.anup.transcoder.workspace.WorkspaceManager;
 import org.springframework.stereotype.Service;
+import software.amazon.awssdk.eventnotifications.s3.model.S3EventNotification;
+import software.amazon.awssdk.eventnotifications.s3.model.S3EventNotificationRecord;
 
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.net.URLDecoder;
+import java.nio.file.Paths;
 
 @Service
 public class TranscodePipeline {
@@ -33,53 +36,60 @@ public class TranscodePipeline {
         this.properties = properties;
     }
 
-    public void process(TranscodeMessage message) {
-        repository.statusChanged(message, "PROCESSING", null);
-        WorkspaceManager.Workspace workspace = workspaces.create(message.effectiveJobId());
+    public void process(S3EventNotification notification) {
+        if (notification.getRecords() == null || notification.getRecords().isEmpty()) {
+            throw new IllegalArgumentException("S3 event notification has no records");
+        }
+        S3EventNotificationRecord record = notification.getRecords().get(0);
+        String inputKey = decodeS3Key(record.getS3().getObject().getKey());
+        String videoName = videoName(inputKey);
+        if (videoName == null || videoName.isBlank()) {
+            throw new IllegalArgumentException("Unable to derive video name from S3 object key");
+        }
+
+        repository.statusChanged(videoName, "PROCESSING", null);
+        WorkspaceManager.Workspace workspace = workspaces.create(videoName);
         try {
-            String inputBucket = firstNonBlank(message.effectiveInputBucket(), properties.getInputBucket());
-            if (inputBucket == null) throw new IllegalStateException("No input bucket configured");
-            storage.download(inputBucket, message.effectiveInputKey(), workspace.input());
+            if (properties.getInputBucket().isBlank()) {
+                throw new IllegalStateException("No input bucket configured");
+            }
+            storage.download(properties.getInputBucket(), inputKey, workspace.input());
             ffmpeg.probe(workspace.input());
             ffmpeg.transcode(workspace);
             writeMasterPlaylist(workspace.hls());
             validator.validate(workspace.hls());
-            String outputBucket = firstNonBlank(message.getOutputBucket(), properties.getOutputBucket());
-            if (outputBucket == null) throw new IllegalStateException("No output bucket configured");
-            String stagingPrefix = normalize(properties.getStagingPrefix()) + "/"
-                    + message.effectiveJobId();
-            storage.uploadDirectory(outputBucket, stagingPrefix + "/hls", workspace.hls());
-            storage.publishDirectory(outputBucket, stagingPrefix + "/hls", message.effectiveVideoId());
-            // TODO: not needed
-            if (properties.isDeleteSourceAfterSuccess()) {
-                storage.delete(inputBucket, message.effectiveInputKey());
+            if (properties.getOutputBucket().isBlank()) {
+                throw new IllegalStateException("No output bucket configured");
             }
-            String publishedPrefix = "videos/" + sanitize(message.effectiveVideoId()) + "/hls";
-            repository.statusChanged(message, "SUCCEEDED", "s3://" + outputBucket + "/" + publishedPrefix);
+            String outputPrefix = "videos/" + sanitize(videoName) + "/hls";
+            storage.uploadDirectory(properties.getOutputBucket(), outputPrefix, workspace.hls());
+            if (properties.isDeleteSourceAfterSuccess()) {
+                storage.delete(properties.getInputBucket(), inputKey);
+            }
+            repository.statusChanged(videoName, "SUCCEEDED", "s3://" + properties.getOutputBucket() + "/" + outputPrefix);
         } catch (Exception e) {
-            repository.statusChanged(message, "FAILED", e.getMessage());
+            repository.statusChanged(videoName, "FAILED", e.getMessage());
             throw e;
         } finally {
             workspaces.cleanup(workspace);
         }
     }
 
-    private String firstNonBlank(String a, String b) {
-        if (a != null && !a.isBlank()) return a.trim();
-        if (b != null && !b.isBlank()) return b.trim();
-        return null;
-    }
-
-    private String normalize(String value) {
-        if (value == null) return "_staging";
-        String result = value.trim();
-        while (result.startsWith("/")) result = result.substring(1);
-        while (result.endsWith("/")) result = result.substring(0, result.length() - 1);
-        return result.isBlank() ? "_staging" : result;
-    }
-
     private String sanitize(String value) {
         return value == null ? "unknown" : value.trim().replaceAll("[^A-Za-z0-9._-]", "_");
+    }
+
+    private String decodeS3Key(String key) {
+        if (key == null) return null;
+        return URLDecoder.decode(key.replace("+", "%2B"), StandardCharsets.UTF_8);
+    }
+
+    private String videoName(String key) {
+        if (key == null) return null;
+        String fileName = Paths.get(key.replace('\\', '/')).getFileName().toString();
+        int dot = fileName.lastIndexOf('.');
+        String name = dot > 0 ? fileName.substring(0, dot) : fileName;
+        return sanitize(name);
     }
 
     private void writeMasterPlaylist(Path hlsRoot) {

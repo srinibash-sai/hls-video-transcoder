@@ -1,37 +1,45 @@
 package dev.anup.transcoder.model;
 
-import jakarta.validation.Validation;
 import org.junit.jupiter.api.Test;
+import software.amazon.awssdk.eventnotifications.s3.model.S3EventNotification;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class MessageValidationTest {
-    private final MessageValidation validation =
-            new MessageValidation(Validation.buildDefaultValidatorFactory().getValidator());
+    void acceptsRawS3EventNotification() {
+        String payload = """
+                {
+                  "Records": [{
+                    "eventTime": "2026-11-22T11:24:42.242Z",
+                    "eventName": "ObjectCreated:Put",
+                    "s3": {
+                      "bucket": {"name": "s3-presigned-upload"},
+                      "object": {"key": "uploads/example.mp4", "sequencer": "0055AED6", "size": 104857600}
+                    }
+                  }]
+                }
+                """;
 
-    @Test
-    void acceptsValidMessage() {
-        TranscodeMessage message = new TranscodeMessage();
-        message.setEventId("job-123");
-        message.setBucket("input");
-        message.setObjectKey("video/input.mp4");
-        assertDoesNotThrow(() -> validation.validate(message));
+        S3EventNotification notification = S3EventNotification.fromJson(payload);
+        assertEquals(1, notification.getRecords().size());
+        assertEquals("s3-presigned-upload",
+                notification.getRecords().get(0).getS3().getBucket().getName());
+        assertEquals("uploads/example.mp4",
+                notification.getRecords().get(0).getS3().getObject().getKey());
     }
 
     @Test
-    void rejectsMissingRequiredFields() {
-        TranscodeMessage message = new TranscodeMessage();
-        assertThrows(IllegalArgumentException.class, () -> validation.validate(message));
-    }
+    void rejectsTestEventAsHavingNoRecords() {
+        String payload = """
+                {
+                  "Service": "Amazon S3",
+                  "Event": "s3:TestEvent",
+                  "Time": "2026-11-22T15:02:11.038Z"
+                }
+                """;
 
-    @Test
-    void preservesUnknownFields() throws Exception {
-        TranscodeMessage message = new com.fasterxml.jackson.databind.ObjectMapper()
-                .readValue("{\"eventId\":\"job-1\",\"bucket\":\"input\",\"objectKey\":\"in.mp4\",\"custom\":{\"trace\":\"x\"}}",
-                        TranscodeMessage.class);
-        assertDoesNotThrow(() -> validation.validate(message));
-        org.junit.jupiter.api.Assertions.assertEquals("x",
-                ((java.util.Map<?, ?>) message.getUnknownFields().get("custom")).get("trace"));
+        S3EventNotification notification = S3EventNotification.fromJson(payload);
+        assertTrue(notification.getRecords() == null || notification.getRecords().isEmpty());
     }
 }

@@ -8,7 +8,6 @@ worker:
   queue-url: ${QUEUE_URL:}
   input-bucket: ${INPUT_BUCKET:}
   output-bucket: ${OUTPUT_BUCKET:}
-  staging-prefix: ${STAGING_PREFIX:_staging}
   poll-wait-seconds: ${SQS_POLL_WAIT_SECONDS:20}
   poll-interval-ms: ${SQS_POLL_INTERVAL_MS:1000}
   max-messages: ${SQS_MAX_MESSAGES:1}

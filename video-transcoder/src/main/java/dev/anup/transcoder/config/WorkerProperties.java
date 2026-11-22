@@ -23,7 +23,6 @@ public class WorkerProperties {
     private boolean deleteSourceAfterSuccess;
     private String inputBucket = "";
     private String outputBucket = "";
-    private String stagingPrefix = "_staging";
     private List<Rendition> renditions = new ArrayList<>();
 
     public static class Rendition {
@@ -79,8 +78,6 @@ public class WorkerProperties {
     public void setInputBucket(String inputBucket) { this.inputBucket = inputBucket; }
     public String getOutputBucket() { return outputBucket; }
     public void setOutputBucket(String outputBucket) { this.outputBucket = outputBucket; }
-    public String getStagingPrefix() { return stagingPrefix; }
-    public void setStagingPrefix(String stagingPrefix) { this.stagingPrefix = stagingPrefix; }
     public List<Rendition> getRenditions() { return renditions; }
     public void setRenditions(List<Rendition> renditions) { this.renditions = renditions; }
 }

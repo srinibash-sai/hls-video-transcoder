@@ -1,9 +1,6 @@
 package dev.anup.transcoder.worker;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.anup.transcoder.config.WorkerProperties;
-import dev.anup.transcoder.model.MessageValidation;
-import dev.anup.transcoder.model.TranscodeMessage;
 import dev.anup.transcoder.pipeline.TranscodePipeline;
 import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
@@ -13,6 +10,7 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.sqs.SqsClient;
 import software.amazon.awssdk.services.sqs.model.*;
+import software.amazon.awssdk.eventnotifications.s3.model.S3EventNotification;
 
 import java.util.concurrent.*;
 
@@ -21,19 +19,14 @@ public class SqsWorker implements ApplicationRunner {
     private static final Logger log = LoggerFactory.getLogger(SqsWorker.class);
     private final WorkerProperties properties;
     private final SqsClient sqs;
-    private final ObjectMapper objectMapper;
-    private final MessageValidation validation;
     private final TranscodePipeline pipeline;
     private final ExecutorService executor;
     private final ScheduledExecutorService visibilityExecutor;
     private volatile boolean running = true;
 
-    public SqsWorker(WorkerProperties properties, SqsClient sqs, ObjectMapper objectMapper,
-                     MessageValidation validation, TranscodePipeline pipeline) {
+    public SqsWorker(WorkerProperties properties, SqsClient sqs, TranscodePipeline pipeline) {
         this.properties = properties;
         this.sqs = sqs;
-        this.objectMapper = objectMapper;
-        this.validation = validation;
         this.pipeline = pipeline;
         int threads = Math.max(1, properties.getMaxConcurrentJobs());
         this.executor = Executors.newFixedThreadPool(threads);
@@ -114,9 +107,12 @@ public class SqsWorker implements ApplicationRunner {
 
     private void process(Message sqsMessage) {
         try {
-            TranscodeMessage message = objectMapper.readValue(sqsMessage.body(), TranscodeMessage.class);
-            validation.validate(message);
-            pipeline.process(message);
+            S3EventNotification notification = S3EventNotification.fromJson(sqsMessage.body());
+            if (notification.getRecords() == null || notification.getRecords().isEmpty()) {
+                log.info("Discarding non-S3 SQS event");
+            } else {
+                pipeline.process(notification);
+            }
             sqs.deleteMessage(DeleteMessageRequest.builder()
                     .queueUrl(properties.getQueueUrl())
                     .receiptHandle(sqsMessage.receiptHandle())
