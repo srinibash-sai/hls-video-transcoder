@@ -19,7 +19,7 @@ public class AwsConfig {
     S3Client s3Client(WorkerProperties properties) {
         return S3Client.builder()
                 .region(Region.of(properties.getRegion()))
-                .credentialsProvider(DefaultCredentialsProvider.create())
+                .credentialsProvider(DefaultCredentialsProvider.builder().build())
                 .build();
     }
 
@@ -27,7 +27,7 @@ public class AwsConfig {
     SqsClient sqsClient(WorkerProperties properties) {
         return SqsClient.builder()
                 .region(Region.of(properties.getRegion()))
-                .credentialsProvider(DefaultCredentialsProvider.create())
+                .credentialsProvider(DefaultCredentialsProvider.builder().build())
                 .build();
     }
 }

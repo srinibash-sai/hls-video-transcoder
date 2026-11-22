@@ -4,7 +4,7 @@ spring:
 
 worker:
   enabled: ${WORKER_ENABLED:true}
-  region: ${AWS_REGION:us-east-1}
+  region: ${AWS_REGION:ap-south-1}
   queue-url: ${QUEUE_URL:}
   input-bucket: ${INPUT_BUCKET:}
   output-bucket: ${OUTPUT_BUCKET:}

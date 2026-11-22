@@ -40,7 +40,7 @@ public class TranscodePipeline {
         if (notification.getRecords() == null || notification.getRecords().isEmpty()) {
             throw new IllegalArgumentException("S3 event notification has no records");
         }
-        S3EventNotificationRecord record = notification.getRecords().get(0);
+        S3EventNotificationRecord record = notification.getRecords().getFirst();
         String inputKey = decodeS3Key(record.getS3().getObject().getKey());
         String videoName = videoName(inputKey);
         if (videoName == null || videoName.isBlank()) {
