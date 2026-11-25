@@ -1,3 +1,17 @@
 spring:
   application:
     name: video-service
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/video_service}
+    username: ${DATABASE_USERNAME:video_service}
+    password: ${DATABASE_PASSWORD:video_service}
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+
+video:
+  region: ${AWS_REGION:ap-south-1}
+  input-bucket: ${INPUT_BUCKET:}
+  presigned-url-expiration-seconds: ${PRESIGNED_URL_EXPIRATION_SECONDS:600}
+  aws-endpoint: ${AWS_ENDPOINT}
