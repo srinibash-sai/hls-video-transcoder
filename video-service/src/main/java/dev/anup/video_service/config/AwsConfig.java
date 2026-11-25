@@ -15,13 +15,15 @@ import java.net.URI;
 @Configuration
 @EnableConfigurationProperties(VideoProperties.class)
 public class AwsConfig {
+
     @Bean
-    S3Client s3Client(VideoProperties properties) {
-        S3ClientBuilder builder = S3Client.builder()
+    S3Presigner s3Presigner(VideoProperties properties) {
+        S3Presigner.Builder builder = S3Presigner.builder()
                 .region(Region.of(properties.getRegion()))
                 .credentialsProvider(DefaultCredentialsProvider.builder().build());
 
-        if (properties.getAwsEndpoint() != null && !properties.getAwsEndpoint().isBlank()) {
+        if (properties.getAwsEndpoint() != null
+                && !properties.getAwsEndpoint().isBlank()) {
 
             builder.endpointOverride(
                     URI.create(properties.getAwsEndpoint())
