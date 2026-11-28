@@ -2,6 +2,7 @@ package dev.anup.transcoder.pipeline;
 
 import dev.anup.transcoder.config.WorkerProperties;
 import dev.anup.transcoder.ffmpeg.FfmpegService;
+import dev.anup.transcoder.ffmpeg.VideoMetadata;
 import dev.anup.transcoder.hls.HlsValidator;
 import dev.anup.transcoder.repository.JobStatusRepository;
 import dev.anup.transcoder.storage.S3ObjectStorage;
@@ -47,14 +48,20 @@ public class TranscodePipeline {
             throw new IllegalArgumentException("Unable to derive video name from S3 object key");
         }
 
-        repository.statusChanged(videoName, "PROCESSING", null);
+        if (repository.isCompleted(videoName)) {
+            return;
+        }
+
+        repository.markProcessing(videoName);
         WorkspaceManager.Workspace workspace = workspaces.create(videoName);
+        VideoMetadata metadata;
+        String masterPlaylistKey = "videos/" + sanitize(videoName) + "/hls/master.m3u8";
         try {
             if (properties.getInputBucket().isBlank()) {
                 throw new IllegalStateException("No input bucket configured");
             }
             storage.download(properties.getInputBucket(), inputKey, workspace.input());
-            ffmpeg.probe(workspace.input());
+            metadata = ffmpeg.probe(workspace.input());
             ffmpeg.transcode(workspace);
             writeMasterPlaylist(workspace.hls());
             validator.validate(workspace.hls());
@@ -66,13 +73,17 @@ public class TranscodePipeline {
             if (properties.isDeleteSourceAfterSuccess()) {
                 storage.delete(properties.getInputBucket(), inputKey);
             }
-            repository.statusChanged(videoName, "SUCCEEDED", "s3://" + properties.getOutputBucket() + "/" + outputPrefix);
         } catch (Exception e) {
-            repository.statusChanged(videoName, "FAILED", e.getMessage());
+            try {
+                repository.markFailed(videoName);
+            } catch (RuntimeException statusException) {
+                e.addSuppressed(statusException);
+            }
             throw e;
         } finally {
             workspaces.cleanup(workspace);
         }
+        repository.markComplete(videoName, metadata, masterPlaylistKey);
     }
 
     private String sanitize(String value) {

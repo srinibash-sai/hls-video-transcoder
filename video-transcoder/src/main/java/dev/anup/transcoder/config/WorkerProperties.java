@@ -9,6 +9,7 @@ public class WorkerProperties {
     private String region = "us-east-1";
     private String queueUrl = "";
     private String awsEndpoint = "";
+    private String videoServiceUrl = "";
 
     private int pollWaitSeconds = 20;
     private int pollIntervalMs = 1000;
@@ -96,6 +97,14 @@ public class WorkerProperties {
 
     public void setAwsEndpoint(String awsEndpoint) {
         this.awsEndpoint = awsEndpoint;
+    }
+
+    public String getVideoServiceUrl() {
+        return videoServiceUrl;
+    }
+
+    public void setVideoServiceUrl(String videoServiceUrl) {
+        this.videoServiceUrl = videoServiceUrl;
     }
 
     public int getPollWaitSeconds() {

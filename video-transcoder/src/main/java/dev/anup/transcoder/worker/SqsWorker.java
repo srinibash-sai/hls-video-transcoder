@@ -47,6 +47,9 @@ public class SqsWorker implements ApplicationRunner {
         if (properties.getOutputBucket().isBlank()) {
             throw new IllegalStateException("OUTPUT_BUCKET is required");
         }
+        if (properties.getVideoServiceUrl().isBlank()) {
+            throw new IllegalStateException("VIDEO_SERVICE_URL is required");
+        }
         Thread.currentThread().setName("sqs-poller");
         log.info("Starting SQS worker for queue {}", properties.getQueueUrl());
         while (running && !Thread.currentThread().isInterrupted()) {

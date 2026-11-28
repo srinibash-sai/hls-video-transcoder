@@ -6,8 +6,8 @@ and deletes the SQS message only after successful upload.
 
 ## Configuration
 
-Provide `QUEUE_URL`, `INPUT_BUCKET`, and `OUTPUT_BUCKET`. The AWS SDK default credential chain supplies
-credentials (recommended: ECS task role), and `AWS_REGION` selects the region.
+Provide `QUEUE_URL`, `INPUT_BUCKET`, `OUTPUT_BUCKET`, and `VIDEO_SERVICE_URL`. The AWS SDK default
+credential chain supplies credentials (recommended: ECS task role), and `AWS_REGION` selects the region.
 
 | Environment variable | Default | Purpose |
 |---|---:|---|
@@ -15,6 +15,7 @@ credentials (recommended: ECS task role), and `AWS_REGION` selects the region.
 | `AWS_REGION` | `us-east-1` | AWS region |
 | `INPUT_BUCKET` | empty | Default source bucket |
 | `OUTPUT_BUCKET` | empty | HLS destination bucket |
+| `VIDEO_SERVICE_URL` | empty | Base URL of the video service, e.g. `http://video-service:8080` |
 | `STAGING_PREFIX` | `_staging` | Temporary upload prefix |
 | `SQS_POLL_WAIT_SECONDS` | `20` | Long-poll duration |
 | `SQS_MAX_MESSAGES` | `1` | Messages per receive call |
@@ -47,8 +48,9 @@ HLS output is written under:
 and per-rendition directories such as `.../hls/720p/index.m3u8`. Files are first uploaded to
 `_staging/{eventId-or-jobId}/hls`, then copied to the deterministic publication prefix.
 
-The worker reports a no-op status to logs through `JobStatusRepository`. Replace
-`NoOpJobStatusRepository` or add a different bean implementing `JobStatusRepository` to persist job state.
+Before transcoding, the worker checks the video service's processing-status endpoint and acknowledges
+already-completed videos without reprocessing them. It reports processing, completion (including the
+input video's duration and dimensions and the master playlist key), and failure through the internal API.
 Failed or invalid messages are not deleted and are retried or routed to a configured SQS dead-letter queue.
 
 ## Build and run

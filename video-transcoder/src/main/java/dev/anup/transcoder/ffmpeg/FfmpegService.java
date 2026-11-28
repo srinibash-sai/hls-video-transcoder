@@ -1,5 +1,7 @@
 package dev.anup.transcoder.ffmpeg;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import dev.anup.transcoder.config.WorkerProperties;
 import dev.anup.transcoder.workspace.WorkspaceManager;
 import org.springframework.stereotype.Component;
@@ -7,6 +9,8 @@ import org.springframework.stereotype.Component;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -17,15 +21,32 @@ import java.util.concurrent.TimeUnit;
 @Component
 public class FfmpegService {
     private final WorkerProperties properties;
+    private final ObjectMapper objectMapper;
 
-    public FfmpegService(WorkerProperties properties) {
+    public FfmpegService(WorkerProperties properties, ObjectMapper objectMapper) {
         this.properties = properties;
+        this.objectMapper = objectMapper;
     }
 
-    public void probe(Path input) {
-        // TODO: output not used
-        run(List.of(properties.getFfprobePath(), "-v", "error", "-show_entries",
-                "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", input.toString()), 2, "ffprobe");
+    public VideoMetadata probe(Path input) {
+        String output = run(List.of(properties.getFfprobePath(), "-v", "error", "-show_entries",
+                "format=duration:stream=width,height", "-select_streams", "v:0",
+                "-of", "json", input.toString()), 2, "ffprobe");
+        try {
+            JsonNode root = objectMapper.readTree(output);
+            double duration = root.path("format").path("duration").asDouble(Double.NaN);
+            JsonNode videoStream = root.path("streams").path(0);
+            int width = videoStream.path("width").asInt();
+            int height = videoStream.path("height").asInt();
+            if (!Double.isFinite(duration) || duration <= 0 || duration > Integer.MAX_VALUE
+                    || width <= 0 || height <= 0) {
+                throw new IllegalStateException("ffprobe returned invalid video metadata");
+            }
+            return new VideoMetadata(BigDecimal.valueOf(duration).setScale(0, RoundingMode.CEILING).intValue(),
+                    width, height);
+        } catch (IOException e) {
+            throw new FfmpegException("Unable to parse ffprobe metadata", e);
+        }
     }
 
     public void transcode(WorkspaceManager.Workspace workspace) {

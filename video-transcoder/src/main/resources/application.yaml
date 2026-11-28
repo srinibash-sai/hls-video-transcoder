@@ -7,6 +7,7 @@ worker:
   queue-url: ${QUEUE_URL:}
   input-bucket: ${INPUT_BUCKET:}
   output-bucket: ${OUTPUT_BUCKET:}
+  video-service-url: ${VIDEO_SERVICE_URL:}
   aws-endpoint: ${AWS_ENDPOINT}
 
   poll-wait-seconds: ${SQS_POLL_WAIT_SECONDS:20}

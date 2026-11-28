@@ -1,5 +1,13 @@
 package dev.anup.transcoder.repository;
 
+import dev.anup.transcoder.ffmpeg.VideoMetadata;
+
 public interface JobStatusRepository {
-    void statusChanged(String videoName, String status, String detail);
+    boolean isCompleted(String videoId);
+
+    void markProcessing(String videoId);
+
+    void markComplete(String videoId, VideoMetadata metadata, String masterPlaylistKey);
+
+    void markFailed(String videoId);
 }
