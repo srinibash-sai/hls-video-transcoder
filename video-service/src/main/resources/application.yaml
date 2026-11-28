@@ -2,9 +2,9 @@ spring:
   application:
     name: video-service
   datasource:
-    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/video_service}
-    username: ${DATABASE_USERNAME:video_service}
-    password: ${DATABASE_PASSWORD:video_service}
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/video_service_db}
+    username: ${DATABASE_USERNAME:user}
+    password: ${DATABASE_PASSWORD:pass}
   jpa:
     hibernate:
       ddl-auto: update
