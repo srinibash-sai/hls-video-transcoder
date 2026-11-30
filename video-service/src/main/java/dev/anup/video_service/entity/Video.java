@@ -41,6 +41,9 @@ public class Video {
     @Column(nullable = false)
     private Instant updatedAt;
 
+    protected Video() {
+    }
+
     public Video(
             UUID id,
             String originalFileName,
