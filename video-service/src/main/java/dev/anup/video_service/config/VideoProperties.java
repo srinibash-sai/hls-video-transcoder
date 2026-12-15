@@ -12,4 +12,5 @@ public class VideoProperties {
     private String inputBucket;
     private long presignedUrlExpirationSeconds;
     private String awsEndpoint;
+    private String cloudfrontBaseUrl;
 }

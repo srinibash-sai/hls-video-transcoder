@@ -19,3 +19,4 @@ video:
   input-bucket: ${INPUT_BUCKET:}
   presigned-url-expiration-seconds: ${PRESIGNED_URL_EXPIRATION_SECONDS:600}
   aws-endpoint: ${AWS_ENDPOINT}
+  cloudfront-base-url: ${CLOUDFRONT_URL:}

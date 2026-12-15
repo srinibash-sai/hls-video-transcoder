@@ -7,6 +7,10 @@ import dev.anup.video_service.entity.VideoStatus;
 import dev.anup.video_service.exception.InvalidRequestException;
 import dev.anup.video_service.exception.VideoNotFoundException;
 import dev.anup.video_service.repository.VideoRepository;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
@@ -125,7 +129,36 @@ public class VideoService {
 
     @Transactional(readOnly = true)
     public VideoResponse getVideo(UUID videoId) {
-        return VideoResponse.from(findVideo(videoId));
+        return toVideoResponse(findVideo(videoId));
+    }
+
+    @Transactional(readOnly = true)
+    public VideoStatusResponse getVideoStatus(UUID videoId) {
+        Video video = findVideo(videoId);
+        return new VideoStatusResponse(
+                video.getId(),
+                video.getStatus(),
+                VideoResponse.toUtcLocalDateTime(video.getUpdatedAt())
+        );
+    }
+
+    @Transactional(readOnly = true)
+    public VideoPageResponse listVideos(VideoStatus status, int page, int size) {
+        if (page < 0) {
+            throw new InvalidRequestException("page must be zero or greater");
+        }
+        if (size < 1 || size > 100) {
+            throw new InvalidRequestException("size must be between 1 and 100");
+        }
+
+        Pageable pageable = PageRequest.of(
+                page,
+                size,
+                Sort.by(Sort.Direction.DESC, "createdAt")
+                        .and(Sort.by(Sort.Direction.DESC, "id"))
+        );
+        Page<Video> videos = videoRepository.findAllByStatus(status, pageable);
+        return VideoPageResponse.from(videos.map(this::toVideoResponse));
     }
 
     public ProcessingStatusResponse getProcessingStatus(UUID videoId) {
@@ -139,5 +172,19 @@ public class VideoService {
 
     private Video findVideo(UUID videoId) {
         return videoRepository.findById(videoId).orElseThrow(() -> new VideoNotFoundException(videoId));
+    }
+
+    private VideoResponse toVideoResponse(Video video) {
+        String playbackUrl = null;
+        String cloudfrontBaseUrl = properties.getCloudfrontBaseUrl();
+        if (video.getStatus() == VideoStatus.COMPLETE
+                && video.getMasterPlaylistKey() != null
+                && cloudfrontBaseUrl != null
+                && !cloudfrontBaseUrl.isBlank()) {
+            playbackUrl = cloudfrontBaseUrl.replaceAll("/+$", "")
+                    + "/"
+                    + video.getMasterPlaylistKey().replaceAll("^/+", "");
+        }
+        return VideoResponse.from(video, playbackUrl);
     }
 }
