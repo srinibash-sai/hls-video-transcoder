@@ -1,9 +1,24 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  async rewrites() {
+    const apiBaseUrl = (
+      process.env.NEXT_PUBLIC_VIDEO_API_URL ?? "http://localhost:8080/api/v1"
+    ).replace(/\/+$/, "");
+
+    return [
+      {
+        source: "/video-api/videos",
+        destination: `${apiBaseUrl}/videos`,
+      },
+      {
+        source: "/video-api/videos/:path*",
+        destination: `${apiBaseUrl}/videos/:path*`,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {
