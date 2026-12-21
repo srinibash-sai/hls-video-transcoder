@@ -1,3 +1,4 @@
+import axios, { type AxiosError, type AxiosRequestConfig } from "axios";
 import type {
   UploadUrlRequest,
   UploadUrlResponse,
@@ -7,23 +8,35 @@ import type {
   VideoStatusResponse,
 } from "@/types/video";
 
-const API_BASE_URL = "/video-api";
+const api = axios.create({
+  baseURL:
+    process.env.NEXT_PUBLIC_VIDEO_API_URL ?? "http://localhost:8080/api/v1",
+  headers: { Accept: "application/json" },
+});
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const headers = new Headers(init?.headers);
-  headers.set("Accept", "application/json");
+function getErrorMessage(error: AxiosError): string {
+  const response = error.response;
+  if (!response) {
+    return error.message;
+  }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  const body: unknown = response.data;
+  let message =
+    typeof body === "string"
+      ? body
+      : body == null
+        ? response.statusText
+        : JSON.stringify(body);
 
-  if (!response.ok) {
-    const body = await response.text();
-    let message = body || response.statusText;
-
-    if (body) {
+  if (body) {
+    if (typeof body === "object") {
+      const details = body as { message?: unknown; detail?: unknown };
+      if (typeof details.message === "string") {
+        message = details.message;
+      } else if (typeof details.detail === "string") {
+        message = details.detail;
+      }
+    } else if (typeof body === "string") {
       try {
         const payload: unknown = JSON.parse(body);
         if (typeof payload === "object" && payload !== null) {
@@ -38,13 +51,21 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
         message = body;
       }
     }
-
-    throw new Error(
-      message || `Request failed with status ${response.status}`,
-    );
   }
 
-  return (await response.json()) as T;
+  return message || `Request failed with status ${response.status}`;
+}
+
+async function request<T>(config: AxiosRequestConfig): Promise<T> {
+  try {
+    const response = await api.request<T>(config);
+    return response.data;
+  } catch (error) {
+    if (axios.isAxiosError(error)) {
+      throw new Error(getErrorMessage(error));
+    }
+    throw error;
+  }
 }
 
 export function listVideos(
@@ -57,28 +78,29 @@ export function listVideos(
     page: String(page),
     size: String(size),
   });
-  return request<VideoPage>(`/videos?${query.toString()}`);
+  return request<VideoPage>({ url: `/videos?${query.toString()}` });
 }
 
 export function getVideo(videoId: string): Promise<Video> {
-  return request<Video>(`/videos/${encodeURIComponent(videoId)}`);
+  return request<Video>({ url: `/videos/${encodeURIComponent(videoId)}` });
 }
 
 export function getVideoStatus(
   videoId: string,
 ): Promise<VideoStatusResponse> {
   return request<VideoStatusResponse>(
-    `/videos/${encodeURIComponent(videoId)}/status`,
+    { url: `/videos/${encodeURIComponent(videoId)}/status` },
   );
 }
 
 export function createUploadUrl(
   details: UploadUrlRequest,
 ): Promise<UploadUrlResponse> {
-  return request<UploadUrlResponse>("/videos/upload-url", {
+  return request<UploadUrlResponse>({
+    url: "/videos/upload-url",
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(details),
+    data: details,
   });
 }
 

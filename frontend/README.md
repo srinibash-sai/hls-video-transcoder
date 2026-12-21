@@ -10,9 +10,9 @@ the video-service API.
 2. Install dependencies with `npm install`.
 3. Start the frontend with `npm run dev`.
 
-The app's `/video-api/videos` rewrite proxies video API requests to the
-configured API base URL, so browser requests do not need cross-origin access
-to the Spring service. Video bytes are uploaded directly to the presigned
+Video API requests go directly from the browser to
+`NEXT_PUBLIC_VIDEO_API_URL`. Configure the API to allow cross-origin requests
+from the frontend origin. Video bytes are uploaded directly to the presigned
 storage URL; the storage bucket must allow browser `PUT` requests and the
 `Content-Type` header from the frontend origin.
 
