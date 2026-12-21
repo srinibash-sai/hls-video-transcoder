@@ -7,10 +7,10 @@ import { ArrowLeft, LoaderCircle, TriangleAlert } from "lucide-react";
 import {
   VideoDetailsHeader,
   VideoMetadata,
-} from "@/features/video-player/video-details-panel";
-import { VideoPlayerStage } from "@/features/video-player/video-player-stage";
-import { useHlsPlayback } from "@/features/video-player/use-hls-playback";
-import { useVideoDetails } from "@/features/video-player/use-video-details";
+} from "@/components/video-player/video-details-panel";
+import { VideoPlayerStage } from "@/components/video-player/video-player-stage";
+import { useHlsPlayback } from "@/hooks/use-hls-playback";
+import { useVideoDetails } from "@/hooks/use-video-details";
 
 export default function VideoPlayerPage() {
   return (

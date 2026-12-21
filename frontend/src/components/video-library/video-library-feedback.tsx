@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Film, LoaderCircle, Search, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getVideoStatusName } from "@/features/videos/video-status-badge";
+import { getVideoStatusName } from "@/components/videos/video-status-badge";
 import type { VideoStatus } from "@/types/video";
 
 export function VideoLibraryLoading() {

@@ -1,5 +1,5 @@
 import { Search } from "lucide-react";
-import { getVideoStatusName } from "@/features/videos/video-status-badge";
+import { getVideoStatusName } from "@/components/videos/video-status-badge";
 import { VIDEO_STATUSES, type VideoStatus } from "@/types/video";
 
 interface VideoLibraryToolbarProps {

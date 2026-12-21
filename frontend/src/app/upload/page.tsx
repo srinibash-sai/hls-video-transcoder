@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { UploadSecurityCard } from "@/features/video-upload/upload-security-card";
-import { VideoUploadForm } from "@/features/video-upload/video-upload-form";
-import { useVideoUpload } from "@/features/video-upload/use-video-upload";
+import { UploadSecurityCard } from "@/components/video-upload/upload-security-card";
+import { VideoUploadForm } from "@/components/video-upload/video-upload-form";
+import { useVideoUpload } from "@/hooks/use-video-upload";
 
 export default function UploadPage() {
   const upload = useVideoUpload();

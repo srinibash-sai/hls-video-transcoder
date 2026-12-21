@@ -1,6 +1,6 @@
 import { CloudUpload, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import type { UploadStep } from "./use-video-upload";
+import type { UploadStep } from "@/hooks/use-video-upload";
 
 export function UploadProgress({
   step,

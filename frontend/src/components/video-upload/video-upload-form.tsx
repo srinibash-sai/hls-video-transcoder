@@ -5,7 +5,7 @@ import {
   UploadProgress,
   UploadSubmitButton,
 } from "./upload-progress";
-import type { UploadStep } from "./use-video-upload";
+import type { UploadStep } from "@/hooks/use-video-upload";
 
 interface VideoUploadFormProps {
   inputRef: RefObject<HTMLInputElement | null>;

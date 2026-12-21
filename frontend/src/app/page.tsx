@@ -1,11 +1,11 @@
 "use client";
 
-import { VideoCard } from "@/features/video-library/video-card";
-import { VideoLibraryFeedback } from "@/features/video-library/video-library-feedback";
-import { VideoLibraryHero } from "@/features/video-library/video-library-hero";
-import { VideoLibraryPagination } from "@/features/video-library/video-library-pagination";
-import { VideoLibraryToolbar } from "@/features/video-library/video-library-toolbar";
-import { useVideoLibrary } from "@/features/video-library/use-video-library";
+import { VideoCard } from "@/components/video-library/video-card";
+import { VideoLibraryFeedback } from "@/components/video-library/video-library-feedback";
+import { VideoLibraryHero } from "@/components/video-library/video-library-hero";
+import { VideoLibraryPagination } from "@/components/video-library/video-library-pagination";
+import { VideoLibraryToolbar } from "@/components/video-library/video-library-toolbar";
+import { useVideoLibrary } from "@/hooks/use-video-library";
 
 export default function Home() {
   const library = useVideoLibrary();
