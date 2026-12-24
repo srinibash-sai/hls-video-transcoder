@@ -14,6 +14,9 @@ spring:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
 
+frontend:
+  url: ${FRONTEND_URL:http://localhost:3000}
+
 video:
   region: ${AWS_REGION:ap-south-1}
   input-bucket: ${INPUT_BUCKET:}
